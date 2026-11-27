@@ -1,0 +1,33 @@
+{
+  "package": "com.kids.schedule",
+  "name": "Кружки",
+  "icon": "/common/images/icon.png",
+  "versionName": "2.9.0",
+  "versionCode": 29,
+  "minAPILevel": 1,
+  "deviceTypeList": ["watch"],
+  "features": [
+    { "name": "system.storage" },
+    { "name": "system.router" },
+    { "name": "system.fetch" }
+  ],
+  "config": {
+    "logLevel": "log",
+    "designWidth": 192
+  },
+  "router": {
+    "entry": "pages/index",
+    "pages": {
+      "pages/index": { "component": "index" },
+      "pages/kids": { "component": "kids" },
+      "pages/keyboard": { "component": "keyboard" },
+      "pages/timepicker": { "component": "timepicker" },
+      "pages/addlesson": { "component": "addlesson" },
+      "pages/import": { "component": "import" },
+      "pages/edit": { "component": "edit" }
+    }
+  },
+  "display": {
+    "backgroundColor": "#101820"
+  }
+}

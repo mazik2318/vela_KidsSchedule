@@ -1,0 +1,302 @@
+<template>
+  <div class="page">
+
+    <!-- Заголовок -->
+    <div class="header">
+      <text class="day-title">{{ dayName }}</text>
+      <text class="today-dot" if="{{ isToday }}">●</text>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="filters">
+      <text
+        class="{{ selectedChild === 'all' ? 'filter active' : 'filter' }}"
+        onclick="showAll">
+        Все
+      </text>
+      <text
+        for="{{kids}}"
+        class="{{ selectedChild === $item ? 'filter active' : 'filter' }}"
+        onclick="selectChild($item)">
+        {{ $item }}
+      </text>
+    </div>
+
+    <!-- Список -->
+    <list class="schedule-list" if="{{ visibleEvents.length > 0 }}">
+      <list-item
+        for="{{visibleEvents}}"
+        tid="index"
+        type="lesson"
+        class="lesson-item">
+        <div class="lesson">
+          <text class="lesson-time">{{ $item.time }}</text>
+          <text class="lesson-name">{{ $item.title }}</text>
+          <text class="lesson-info">
+            {{ $item.who }}
+            <span if="{{ $item.room }}"> · {{ $item.room }}</span>
+          </text>
+        </div>
+      </list-item>
+    </list>
+
+    <!-- Пусто -->
+    <div class="empty" if="{{ visibleEvents.length === 0 }}">
+      <text class="empty-title">Занятий нет</text>
+      <text class="empty-info">Можно отдыхать</text>
+    </div>
+
+    <!-- Стрелки + карандаш по центру -->
+    <div class="bottom-bar">
+      <text class="nav-button" onclick="prevDay">‹</text>
+      <image class="edit-button" src="/common/pencil.png" onclick="openKids"></image>
+      <text class="nav-button" onclick="nextDay">›</text>
+    </div>
+
+  </div>
+</template>
+
+<style>
+.page {
+  width: 192px;
+  flex-direction: column;
+  background-color: #101820;
+  padding-top: 40px;
+  padding-left: 20px;
+  padding-right: 10px;
+  padding-bottom: 36px;
+}
+
+/* Header */
+.header {
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 6px;
+  height: 24px;
+}
+
+.day-title {
+  font-size: 18px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+.today-dot {
+  font-size: 13px;
+  color: #3DDC84;
+  margin-left: 5px;
+}
+
+/* Filters */
+.filters {
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+
+.filter {
+  color: #B9C4CE;
+  background-color: #273541;
+  font-size: 12px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  margin-right: 4px;
+  margin-bottom: 3px;
+}
+
+.active {
+  color: #101820;
+  background-color: #E5B85C;
+  font-weight: bold;
+}
+
+/* List */
+.schedule-list {
+  flex: 1;
+  width: 162px;
+}
+
+.lesson-item {
+  height: 52px;
+}
+
+.lesson {
+  flex-direction: column;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  border-bottom-width: 1px;
+  border-bottom-color: #2A3742;
+}
+
+.lesson-time {
+  font-size: 13px;
+  color: #E5B85C;
+  font-weight: bold;
+}
+
+.lesson-name {
+  font-size: 14px;
+  color: #FFFFFF;
+  font-weight: bold;
+  margin-top: 1px;
+}
+
+.lesson-info {
+  font-size: 11px;
+  color: #AAB8C5;
+  margin-top: 1px;
+}
+
+/* Empty */
+.empty {
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-title {
+  font-size: 16px;
+  color: #FFFFFF;
+}
+
+.empty-info {
+  font-size: 12px;
+  color: #AAB8C5;
+  margin-top: 4px;
+}
+
+/* Bottom bar */
+.bottom-bar {
+  height: 32px;
+  width: 162px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.nav-button {
+  font-size: 28px;
+  color: #E5B85C;
+  width: 44px;
+  text-align: center;
+}
+
+.edit-button {
+  width: 24px;
+  height: 24px;
+}
+</style>
+
+<script>
+import router from '@system.router'
+import { loadKids, loadSchedule } from '../../common/storage'
+
+export default {
+  private: {
+    days: [
+      'Понедельник',
+      'Вторник',
+      'Среда',
+      'Четверг',
+      'Пятница',
+      'Суббота',
+      'Воскресенье'
+    ],
+    dayIndex: 0,
+    selectedChild: 'all',
+    dayName: '',
+    isToday: false,
+    visibleEvents: [],
+    kids: [],
+    schedule: []
+  },
+
+  onInit() {
+    this.initData()
+  },
+
+  onShow() {
+    this.refreshKids()
+  },
+
+  async initData() {
+    this.kids = await loadKids()
+    this.schedule = await loadSchedule()
+
+    const currentDay = new Date().getDay()
+    this.dayIndex = (currentDay + 6) % 7
+
+    this.updateSchedule()
+  },
+
+  async refreshKids() {
+    this.kids = await loadKids()
+    this.schedule = await loadSchedule()
+    if (this.selectedChild !== 'all' && this.kids.indexOf(this.selectedChild) === -1) {
+      this.selectedChild = 'all'
+    }
+    this.updateSchedule()
+  },
+
+  updateSchedule() {
+    this.dayName = this.days[this.dayIndex]
+
+    const currentDay = (new Date().getDay() + 6) % 7
+    this.isToday = this.dayIndex === currentDay
+
+    const source = this.schedule[this.dayIndex] || []
+    const result = []
+
+    for (let i = 0; i < source.length; i++) {
+      const item = source[i]
+      let allowed = this.selectedChild === 'all'
+      if (!allowed && item.who) {
+        allowed = item.who.indexOf(this.selectedChild) !== -1
+      }
+      if (!allowed) continue
+
+      result.push({
+        time: item.end ? (item.start + '–' + item.end) : item.start,
+        start: item.start,
+        title: item.title,
+        who: item.who,
+        room: item.room || ''
+      })
+    }
+
+    result.sort(function (a, b) {
+      return a.start.localeCompare(b.start)
+    })
+
+    this.visibleEvents = result
+  },
+
+  showAll() {
+    this.selectedChild = 'all'
+    this.updateSchedule()
+  },
+
+  selectChild(name) {
+    this.selectedChild = name
+    this.updateSchedule()
+  },
+
+  prevDay() {
+    this.dayIndex = (this.dayIndex + 6) % 7
+    this.updateSchedule()
+  },
+
+  nextDay() {
+    this.dayIndex = (this.dayIndex + 1) % 7
+    this.updateSchedule()
+  },
+
+  openKids() {
+    router.push({
+      uri: 'pages/kids'
+    })
+  }
+}
+</script>

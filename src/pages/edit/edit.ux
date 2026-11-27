@@ -1,0 +1,52 @@
+<template>
+  <div class="page">
+    <text class="title">Редактирование</text>
+    <text class="info">Скоро здесь можно будет добавлять детей и занятия</text>
+    <text class="back" onclick="goBack">← Назад</text>
+  </div>
+</template>
+
+<style>
+.page {
+  width: 192px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #101820;
+  padding-top: 48px;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.title {
+  font-size: 18px;
+  color: #FFFFFF;
+  font-weight: bold;
+  margin-bottom: 14px;
+}
+
+.info {
+  font-size: 13px;
+  color: #AAB8C5;
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.back {
+  font-size: 15px;
+  color: #E5B85C;
+  padding: 8px 16px;
+  background-color: #273541;
+  border-radius: 8px;
+}
+</style>
+
+<script>
+import router from '@system.router'
+
+export default {
+  goBack() {
+    router.back()
+  }
+}
+</script>

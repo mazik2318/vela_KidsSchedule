@@ -1,0 +1,170 @@
+<template>
+  <div class="page">
+    <text class="title">{{ title }}</text>
+
+    <div class="picker">
+      <!-- Часы -->
+      <div class="col">
+        <text class="btn" onclick="hourUp">▲</text>
+        <text class="num">{{ hourStr }}</text>
+        <text class="btn" onclick="hourDown">▼</text>
+      </div>
+
+      <text class="colon">:</text>
+
+      <!-- Минуты -->
+      <div class="col">
+        <text class="btn" onclick="minUp">▲</text>
+        <text class="num">{{ minStr }}</text>
+        <text class="btn" onclick="minDown">▼</text>
+      </div>
+    </div>
+
+    <text class="save-btn" onclick="save">Сохранить</text>
+    <text class="back-btn" onclick="goBack">← Назад</text>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+
+export default {
+  private: {
+    hour: 12,
+    min: 0,
+    hourStr: '12',
+    minStr: '00'
+  },
+
+  public: {
+    title: 'Выберите время',
+    next_url: 'pages/addlesson',
+    field: 'start',
+    initial: ''
+  },
+
+  onInit() {
+    if (this.initial && this.initial.indexOf(':') !== -1) {
+      const parts = this.initial.split(':')
+      const h = parseInt(parts[0], 10)
+      const m = parseInt(parts[1], 10)
+      if (!isNaN(h)) this.hour = Math.max(0, Math.min(23, h))
+      if (!isNaN(m)) this.min = Math.max(0, Math.min(59, m))
+    }
+    this.updateStr()
+  },
+
+  updateStr() {
+    this.hourStr = (this.hour < 10 ? '0' : '') + this.hour
+    this.minStr = (this.min < 10 ? '0' : '') + this.min
+  },
+
+  hourUp() {
+    this.hour = (this.hour + 1) % 24
+    this.updateStr()
+  },
+
+  hourDown() {
+    this.hour = (this.hour + 23) % 24
+    this.updateStr()
+  },
+
+  minUp() {
+    this.min = (this.min + 5) % 60   // шаг 5 минут
+    this.updateStr()
+  },
+
+  minDown() {
+    this.min = (this.min + 55) % 60
+    this.updateStr()
+  },
+
+  save() {
+    const value = this.hourStr + ':' + this.minStr
+    router.replace({
+      uri: this.next_url,
+      params: {
+        newName: value,
+        field: this.field
+      }
+    })
+  },
+
+  goBack() {
+    router.back()
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 192px;
+  flex-direction: column;
+  align-items: center;
+  background-color: #101820;
+  padding-top: 40px;
+  padding-bottom: 24px;
+}
+
+.title {
+  color: #AAB8C5;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+.picker {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.col {
+  flex-direction: column;
+  align-items: center;
+  width: 60px;
+}
+
+.btn {
+  font-size: 22px;
+  color: #E5B85C;
+  height: 36px;
+  text-align: center;
+}
+
+.num {
+  font-size: 32px;
+  color: #FFFFFF;
+  font-weight: bold;
+  height: 44px;
+  text-align: center;
+}
+
+.colon {
+  font-size: 28px;
+  color: #E5B85C;
+  margin-left: 6px;
+  margin-right: 6px;
+  margin-bottom: 4px;
+}
+
+.save-btn {
+  width: 160px;
+  height: 40px;
+  background-color: #E5B85C;
+  color: #101820;
+  font-size: 16px;
+  font-weight: bold;
+  text-align: center;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.back-btn {
+  width: 160px;
+  height: 32px;
+  color: #AAB8C5;
+  font-size: 14px;
+  text-align: center;
+}
+</style>

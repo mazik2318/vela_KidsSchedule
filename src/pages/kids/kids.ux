@@ -1,0 +1,212 @@
+<template>
+  <div class="page">
+    <text class="title">Дети</text>
+
+    <list class="kids-list">
+      <list-item
+        for="{{kids}}"
+        tid="index"
+        type="kid"
+        class="kid-item">
+        <div class="kid-row">
+          <text class="kid-name">{{ $item }}</text>
+          <text class="delete-btn" onclick="removeKid($idx)">✕</text>
+        </div>
+      </list-item>
+    </list>
+
+    <div class="empty" if="{{ kids.length === 0 }}">
+      <text class="empty-text">Нет детей</text>
+    </div>
+
+    <text class="add-btn" onclick="addKid">+ Ребёнок</text>
+    <text class="lesson-btn" onclick="addLesson">+ Занятие</text>
+    <text class="import-btn" onclick="openImport">Импорт URL</text>
+    <text class="back-btn" onclick="goBack">← Назад</text>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import { loadKids, saveKids } from '../../common/storage'
+
+export default {
+  private: {
+    kids: []
+  },
+
+  public: {
+    newName: ''
+  },
+
+  async onInit() {
+    await this.load()
+  },
+
+  async onShow() {
+    // При возврате с клавиатуры
+    if (this.newName && this.newName.trim().length > 0) {
+      const name = this.newName.trim()
+      const list = await loadKids()
+      if (list.indexOf(name) === -1) {
+        list.push(name)
+        await saveKids(list)
+      }
+      this.newName = ''
+    }
+    await this.load()
+  },
+
+  async load() {
+    this.kids = await loadKids()
+  },
+
+  addKid() {
+    router.push({
+      uri: 'pages/keyboard',
+      params: {
+        title: 'Имя ребёнка',
+        next_url: 'pages/kids',
+        initial: ''
+      }
+    })
+  },
+
+  async removeKid(index) {
+    const list = await loadKids()
+    if (index >= 0 && index < list.length) {
+      list.splice(index, 1)
+      await saveKids(list)
+      this.kids = list
+    }
+  },
+
+  addLesson() {
+    router.push({
+      uri: 'pages/addlesson'
+    })
+  },
+
+  openImport() {
+    router.push({
+      uri: 'pages/import'
+    })
+  },
+
+  goBack() {
+    router.replace({
+      uri: 'pages/index'
+    })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 192px;
+  flex-direction: column;
+  background-color: #101820;
+  padding-top: 40px;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-bottom: 30px;
+}
+
+.title {
+  font-size: 18px;
+  color: #FFFFFF;
+  font-weight: bold;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.kids-list {
+  flex: 1;
+  width: 168px;
+}
+
+.kid-item {
+  height: 48px;
+}
+
+.kid-row {
+  width: 168px;
+  height: 42px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #1A2530;
+  border-radius: 8px;
+  padding-left: 12px;
+  padding-right: 8px;
+  margin-bottom: 6px;
+}
+
+.kid-name {
+  font-size: 16px;
+  color: #FFFFFF;
+  width: 120px;
+}
+
+.delete-btn {
+  font-size: 18px;
+  color: #FF6B6B;
+  width: 32px;
+  text-align: center;
+}
+
+.empty {
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-text {
+  font-size: 14px;
+  color: #AAB8C5;
+}
+
+.add-btn {
+  width: 168px;
+  height: 40px;
+  background-color: #E5B85C;
+  color: #101820;
+  font-size: 15px;
+  font-weight: bold;
+  text-align: center;
+  border-radius: 8px;
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+.lesson-btn {
+  width: 168px;
+  height: 40px;
+  background-color: #273541;
+  color: #E5B85C;
+  font-size: 15px;
+  font-weight: bold;
+  text-align: center;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.import-btn {
+  width: 168px;
+  height: 36px;
+  background-color: #1A2530;
+  color: #AAB8C5;
+  font-size: 14px;
+  text-align: center;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
+.back-btn {
+  width: 168px;
+  height: 34px;
+  color: #AAB8C5;
+  font-size: 14px;
+  text-align: center;
+}
+</style>

@@ -1,0 +1,275 @@
+<template>
+  <div class="page">
+    <text class="title">{{ title }}</text>
+
+    <div class="display-row">
+      <text class="display">{{ input_text }}</text>
+      <image class="backspace" src="/common/backspace.png" onclick="backspace"></image>
+    </div>
+
+    <div class="keyboard-row">
+      <text class="keyboard-button" onclick="handleClick(0,0)">{{ layout[0][0] }}</text>
+      <text class="keyboard-button" onclick="handleClick(0,1)">{{ layout[0][1] }}</text>
+      <text class="keyboard-button" onclick="handleClick(0,2)">{{ layout[0][2] }}</text>
+    </div>
+    <div class="keyboard-row">
+      <text class="keyboard-button" onclick="handleClick(1,0)">{{ layout[1][0] }}</text>
+      <text class="keyboard-button" onclick="handleClick(1,1)">{{ layout[1][1] }}</text>
+      <text class="keyboard-button" onclick="handleClick(1,2)">{{ layout[1][2] }}</text>
+    </div>
+    <div class="keyboard-row">
+      <text class="keyboard-button" onclick="handleClick(2,0)">{{ layout[2][0] }}</text>
+      <text class="keyboard-button" onclick="handleClick(2,1)">{{ layout[2][1] }}</text>
+      <text class="keyboard-button" onclick="handleClick(2,2)">{{ layout[2][2] }}</text>
+    </div>
+    <div class="keyboard-row">
+      <text class="keyboard-button" onclick="handleClick(3,0)">{{ layout[3][0] }}</text>
+      <text class="keyboard-button" onclick="handleClick(3,1)">{{ layout[3][1] }}</text>
+      <text class="keyboard-button" onclick="handleClick(3,2)">{{ layout[3][2] }}</text>
+    </div>
+
+    <text class="save-button" onclick="save">Сохранить</text>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+
+export default {
+  private: {
+    layout: [
+      ['', '', ''],
+      ['', '', ''],
+      ['', '', ''],
+      ['', '', '']
+    ],
+    input_text: '',
+    inSubLayout: false,
+    caps: false,
+    lang: 'ru',
+    mode: 'letters'
+  },
+
+  public: {
+    field: '',
+    title: 'Введите имя',
+    next_url: 'pages/kids',
+    initial: ''
+  },
+
+  onInit() {
+    if (this.initial) this.input_text = this.initial
+    this.setMainLayout()
+  },
+
+  setMainLayout() {
+    this.inSubLayout = false
+    this.mode = 'letters'
+
+    if (this.lang === 'ru') {
+      if (this.caps) {
+        this.layout = [
+          ['АБВГ', 'ДЕЖЗ', 'ИЙКЛ'],
+          ['МНОП', 'РСТУ', 'ФХЦЧ'],
+          ['ШЩЪЫ', 'ЬЭЮЯ', 'caps'],
+          ['123', '#+=', 'EN']
+        ]
+      } else {
+        this.layout = [
+          ['абвг', 'дежз', 'ийкл'],
+          ['мноп', 'рсту', 'фхцч'],
+          ['шщъы', 'ьэюя', 'caps'],
+          ['123', '#+=', 'EN']
+        ]
+      }
+    } else {
+      if (this.caps) {
+        this.layout = [
+          ['ABC', 'DEF', 'GHI'],
+          ['JKL', 'MNO', 'PQRS'],
+          ['TUV', 'WXYZ', 'caps'],
+          ['123', '#+=', 'РУ']
+        ]
+      } else {
+        this.layout = [
+          ['abc', 'def', 'ghi'],
+          ['jkl', 'mno', 'pqrs'],
+          ['tuv', 'wxyz', 'caps'],
+          ['123', '#+=', 'РУ']
+        ]
+      }
+    }
+  },
+
+  setNumbersLayout() {
+    this.inSubLayout = false
+    this.mode = 'numbers'
+    this.layout = [
+      ['1', '2', '3'],
+      ['4', '5', '6'],
+      ['7', '8', '9'],
+      ['0', 'АБВ', 'X']
+    ]
+  },
+
+  setSymbolsLayout() {
+    this.inSubLayout = false
+    this.mode = 'symbols'
+    this.layout = [
+      ['.', ',', '-'],
+      [':', '!', '?'],
+      ['(', ')', '/'],
+      ['+', '=', 'АБВ']
+    ]
+  },
+
+  handleClick(i, j) {
+    const key = this.layout[i][j]
+    if (!key) return
+
+    if (key === 'X') {
+      this.backspace()
+      return
+    }
+
+    if (key === 'caps' || key === 'CAPS') {
+      this.caps = !this.caps
+      this.setMainLayout()
+      return
+    }
+
+    if (key === 'EN' || key === 'РУ') {
+      this.lang = this.lang === 'ru' ? 'en' : 'ru'
+      this.setMainLayout()
+      return
+    }
+
+    if (key === '123') {
+      this.setNumbersLayout()
+      return
+    }
+
+    if (key === '#+=') {
+      this.setSymbolsLayout()
+      return
+    }
+
+    if (key === 'АБВ' || key === 'ABC') {
+      this.setMainLayout()
+      return
+    }
+
+    // Одиночный символ
+    if (key.length === 1) {
+      this.input_text += key
+      if (this.inSubLayout) {
+        this.setMainLayout()
+      }
+      return
+    }
+
+    // Группа букв
+    const letters = key.split('')
+    this.layout = [
+      [letters[0] || '', letters[1] || '', letters[2] || ''],
+      [letters[3] || '', letters[4] || '', letters[5] || ''],
+      [letters[6] || '', letters[7] || '', letters[8] || ''],
+      ['←', ' ', 'X']
+    ]
+    this.inSubLayout = true
+  },
+
+  backspace() {
+    if (this.inSubLayout) {
+      this.setMainLayout()
+      return
+    }
+    if (this.input_text.length > 0) {
+      this.input_text = this.input_text.substring(0, this.input_text.length - 1)
+    }
+  },
+
+  save() {
+    router.replace({
+      uri: this.next_url,
+      params: {
+        newName: this.input_text,
+        field: this.field
+      }
+    })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 192px;
+  flex-direction: column;
+  align-items: center;
+  background-color: #101820;
+  padding-top: 36px;
+  padding-bottom: 16px;
+}
+
+.title {
+  color: #AAB8C5;
+  font-size: 14px;
+  margin-bottom: 8px;
+  text-align: center;
+  width: 176px;
+}
+
+.display-row {
+  width: 176px;
+  height: 40px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  background-color: #1A2530;
+  border-radius: 8px;
+  padding-left: 8px;
+  padding-right: 6px;
+}
+
+.display {
+  flex: 1;
+  color: #FFFFFF;
+  font-size: 18px;
+}
+
+.backspace {
+  width: 28px;
+  height: 28px;
+}
+
+.keyboard-row {
+  width: 176px;
+  height: 42px;
+  flex-direction: row;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.keyboard-button {
+  width: 56px;
+  height: 40px;
+  text-align: center;
+  color: #FFFFFF;
+  font-size: 14px;
+  background-color: #273541;
+  border-radius: 8px;
+}
+
+.save-button {
+  width: 176px;
+  height: 40px;
+  background-color: #E5B85C;
+  color: #101820;
+  font-size: 16px;
+  font-weight: bold;
+  text-align: center;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+</style>

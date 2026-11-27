@@ -1,0 +1,320 @@
+<template>
+  <div class="page">
+    <text class="title">Новое занятие</text>
+
+    <div class="row">
+      <text class="label">День</text>
+      <div class="day-nav">
+        <text class="arrow" onclick="prevDay">‹</text>
+        <text class="day-name">{{ dayName }}</text>
+        <text class="arrow" onclick="nextDay">›</text>
+      </div>
+    </div>
+
+    <div class="row">
+      <text class="label">Кто</text>
+      <div class="chips">
+        <text
+          for="{{kids}}"
+          class="{{ selectedWho === $item ? 'chip active' : 'chip' }}"
+          onclick="selectWho($item)">
+          {{ $item }}
+        </text>
+      </div>
+    </div>
+
+    <div class="row" onclick="editStart">
+      <text class="label">Начало</text>
+      <text class="value">{{ startTime || '—' }}</text>
+    </div>
+
+    <div class="row" onclick="editEnd">
+      <text class="label">Конец</text>
+      <text class="value">{{ endTime || '—' }}</text>
+    </div>
+
+    <div class="row" onclick="editTitle">
+      <text class="label">Название</text>
+      <text class="value">{{ titleText || '—' }}</text>
+    </div>
+
+    <text class="save-btn" onclick="saveLesson">Сохранить</text>
+    <text class="back-btn" onclick="goBack">← Назад</text>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import storage from '@system.storage'
+import { loadKids, loadSchedule, saveSchedule } from '../../common/storage'
+
+const DRAFT_KEY = 'lesson_draft'
+
+function saveDraft(data) {
+  return new Promise((resolve) => {
+    storage.set({
+      key: DRAFT_KEY,
+      value: JSON.stringify(data),
+      success: () => resolve(),
+      fail: () => resolve()
+    })
+  })
+}
+
+function loadDraft() {
+  return new Promise((resolve) => {
+    storage.get({
+      key: DRAFT_KEY,
+      success: (data) => {
+        try {
+          resolve(data ? JSON.parse(data) : null)
+        } catch (e) {
+          resolve(null)
+        }
+      },
+      fail: () => resolve(null)
+    })
+  })
+}
+
+function clearDraft() {
+  return new Promise((resolve) => {
+    storage.delete({
+      key: DRAFT_KEY,
+      success: () => resolve(),
+      fail: () => resolve()
+    })
+  })
+}
+
+export default {
+  private: {
+    days: ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'],
+    dayIndex: 0,
+    dayName: '',
+    kids: [],
+    selectedWho: '',
+    startTime: '',
+    endTime: '',
+    titleText: ''
+  },
+
+  public: {
+    field: '',
+    newName: ''
+  },
+
+  async onInit() {
+    this.kids = await loadKids()
+
+    // Восстанавливаем черновик
+    const draft = await loadDraft()
+    if (draft) {
+      this.dayIndex = draft.dayIndex || 0
+      this.selectedWho = draft.selectedWho || ''
+      this.startTime = draft.startTime || ''
+      this.endTime = draft.endTime || ''
+      this.titleText = draft.titleText || ''
+    } else {
+      const currentDay = new Date().getDay()
+      this.dayIndex = (currentDay + 6) % 7
+      if (this.kids.length > 0) this.selectedWho = this.kids[0]
+    }
+
+    // Применяем значение с timepicker / keyboard
+    if (this.field && this.newName) {
+      if (this.field === 'start') this.startTime = this.newName
+      if (this.field === 'end') this.endTime = this.newName
+      if (this.field === 'title') this.titleText = this.newName
+    }
+
+    this.dayName = this.days[this.dayIndex]
+    await this.persistDraft()
+  },
+
+  async persistDraft() {
+    await saveDraft({
+      dayIndex: this.dayIndex,
+      selectedWho: this.selectedWho,
+      startTime: this.startTime,
+      endTime: this.endTime,
+      titleText: this.titleText
+    })
+  },
+
+  async prevDay() {
+    this.dayIndex = (this.dayIndex + 6) % 7
+    this.dayName = this.days[this.dayIndex]
+    await this.persistDraft()
+  },
+
+  async nextDay() {
+    this.dayIndex = (this.dayIndex + 1) % 7
+    this.dayName = this.days[this.dayIndex]
+    await this.persistDraft()
+  },
+
+  async selectWho(name) {
+    this.selectedWho = name
+    await this.persistDraft()
+  },
+
+  async editStart() {
+    await this.persistDraft()
+    router.push({
+      uri: 'pages/timepicker',
+      params: {
+        title: 'Время начала',
+        next_url: 'pages/addlesson',
+        initial: this.startTime || '13:00',
+        field: 'start'
+      }
+    })
+  },
+
+  async editEnd() {
+    await this.persistDraft()
+    router.push({
+      uri: 'pages/timepicker',
+      params: {
+        title: 'Время конца',
+        next_url: 'pages/addlesson',
+        initial: this.endTime || '14:00',
+        field: 'end'
+      }
+    })
+  },
+
+  async editTitle() {
+    await this.persistDraft()
+    router.push({
+      uri: 'pages/keyboard',
+      params: {
+        title: 'Название занятия',
+        next_url: 'pages/addlesson',
+        initial: this.titleText,
+        field: 'title'
+      }
+    })
+  },
+
+  async saveLesson() {
+    if (!this.titleText || !this.startTime || !this.selectedWho) return
+
+    const schedule = await loadSchedule()
+    const lesson = {
+      start: this.startTime,
+      end: this.endTime || '',
+      who: this.selectedWho,
+      title: this.titleText,
+      room: ''
+    }
+    if (!schedule[this.dayIndex]) schedule[this.dayIndex] = []
+    schedule[this.dayIndex].push(lesson)
+    await saveSchedule(schedule)
+    await clearDraft()
+    router.replace({ uri: 'pages/index' })
+  },
+
+  async goBack() {
+    await clearDraft()
+    router.back()
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 192px;
+  flex-direction: column;
+  background-color: #101820;
+  padding-top: 36px;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-bottom: 24px;
+}
+.title {
+  font-size: 16px;
+  color: #FFFFFF;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.row {
+  width: 168px;
+  margin-bottom: 8px;
+  flex-direction: column;
+}
+.label {
+  font-size: 11px;
+  color: #AAB8C5;
+  margin-bottom: 3px;
+}
+.value {
+  font-size: 15px;
+  color: #FFFFFF;
+  background-color: #1A2530;
+  border-radius: 6px;
+  padding: 6px 8px;
+  height: 32px;
+}
+.day-nav {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #1A2530;
+  border-radius: 6px;
+  height: 32px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.day-name {
+  font-size: 14px;
+  color: #FFFFFF;
+  flex: 1;
+  text-align: center;
+}
+.arrow {
+  font-size: 20px;
+  color: #E5B85C;
+  width: 28px;
+  text-align: center;
+}
+.chips {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.chip {
+  font-size: 12px;
+  color: #B9C4CE;
+  background-color: #273541;
+  padding: 4px 8px;
+  border-radius: 6px;
+  margin-right: 4px;
+  margin-bottom: 3px;
+}
+.active {
+  color: #101820;
+  background-color: #E5B85C;
+  font-weight: bold;
+}
+.save-btn {
+  width: 168px;
+  height: 38px;
+  background-color: #E5B85C;
+  color: #101820;
+  font-size: 15px;
+  font-weight: bold;
+  text-align: center;
+  border-radius: 8px;
+  margin-top: 10px;
+  margin-bottom: 6px;
+}
+.back-btn {
+  width: 168px;
+  height: 32px;
+  color: #AAB8C5;
+  font-size: 13px;
+  text-align: center;
+}
+</style>
